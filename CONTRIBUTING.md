@@ -1,0 +1,54 @@
+# Contribuir a Jenkins Practice
+
+Este repo separa **datos del currículo**, **lógica** y **UI** para que puedas enriquecer módulos sin tocar el layout.
+
+## Mapa rápido
+
+| Qué | Dónde |
+| --- | --- |
+| Tipos del currículo | `src/types/curriculum.ts` |
+| Un módulo | `src/data/modules/mN.ts` |
+| Registro de módulos | `src/data/modules/index.ts` |
+| Índice de búsqueda | `src/data/searchIndex.ts` |
+| Generador de Jenkinsfile | `src/lib/jenkinsfileBuilder.ts` |
+| Progreso `localStorage` | `src/lib/progress.ts` |
+| Tests | `*.test.ts` / `*.test.tsx` junto al código |
+
+## Añadir o editar un módulo
+
+1. Copia `src/data/modules/m1.ts` como plantilla.
+2. Mantén el contrato `CurriculumModule`:
+   - `summary` con `solves`, `when`, `typicalError`
+   - `blocks` cortos (bullets, código opcional)
+   - `playground` con toggles
+   - **2–3** `challenges` con exactamente una choice `correct: true`
+   - `checklist` de 3 ítems
+3. Exporta el módulo en `src/data/modules/index.ts` y mételo en `MODULES` en orden.
+4. Si el módulo introduce una directiva nueva, añade un hit en `src/data/searchIndex.ts`.
+5. Corre `npm test` y `npm run build`.
+
+Los `id` de retos y checklist deben ser únicos (`m10-c1`, `m10-k1`).
+
+## Mini-retos
+
+- `kind: 'fix'`: incluye `brokenJenkinsfile`.
+- `kind: 'decision'`: solo prompt + choices.
+- `explanation` dice **por qué**, en 1–3 frases.
+
+## Playground
+
+Los toggles viven en `PLAYGROUND_TOGGLES` (`src/lib/jenkinsfileBuilder.ts`). Si añades uno:
+
+1. Extiende `PlaygroundToggleId` y `PlaygroundToggles`.
+2. Actualiza `DEFAULT_TOGGLES` y el generador.
+3. Añade un test en `jenkinsfileBuilder.test.ts`.
+
+## Estilo de contenido
+
+- Español, frases cortas, jerarquía clara.
+- Términos Jenkins en inglés: `Jenkinsfile`, `agent`, `stage`, `when`.
+- Cero nombres de empresa, tokens o hosts reales. Usa `registry.example.com` y credentialsId genéricos.
+
+## UI
+
+No hace falta tocar componentes para un módulo nuevo: `ModulePage` renderiza el schema. Cambia UI solo si el schema se queda corto.
