@@ -1,4 +1,5 @@
 import type { Summary30s as Summary } from '../types/curriculum'
+import { InlineCode } from './InlineCode'
 
 export function Summary30s({ summary }: { summary: Summary }) {
   const cards = [
@@ -21,7 +22,9 @@ export function Summary30s({ summary }: { summary: Summary }) {
             <h3 className={`mb-2 text-xs font-semibold uppercase ${card.tone}`}>
               {card.label}
             </h3>
-            <p className="break-words text-sm leading-6 text-text/90">{card.text}</p>
+            <p className="break-words text-sm leading-6 text-text/90">
+              <InlineCode text={card.text} />
+            </p>
           </article>
         ))}
       </div>

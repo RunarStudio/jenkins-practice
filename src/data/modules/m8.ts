@@ -49,10 +49,18 @@ post {
       title: 'Pitfalls que queman horas',
       bullets: [
         'Workspace sucio: tests verdes en local, rojos en Jenkins (o al revés).',
-        '`sh` sin `set -e` implícito: en Pipeline, un exit != 0 ya falla el step.',
+        '`sh` se para en el primer comando que falla, pero de un pipe solo mira el último: `false | cat` pasa. Usa bash con `set -eo pipefail`.',
         'Credencial con ID distinto entre folders: “credentials not found” eterno.',
         'Reloj del agent desfasado: TLS y tokens “expirados”.',
       ],
+      code: `// Verde aunque fallen los tests: manda el exit de tee
+sh 'npm test | tee test.log'
+
+// Rojo si fallan. Con #! propio, sh ya no añade -e: ponlo tú
+sh '''#!/bin/bash
+set -eo pipefail
+npm test | tee test.log
+'''`,
     },
   ],
   playground: {
@@ -71,9 +79,23 @@ post {
       title: 'Decisión DevOps',
       prompt: 'Replay te deja el Pipeline en verde. ¿Cuál es el siguiente paso correcto?',
       choices: [
-        { id: 'a', label: 'Dejar el script de Replay como fuente de verdad', correct: false },
-        { id: 'b', label: 'Copiar el diff al Jenkinsfile del repo y commitear', correct: true },
-        { id: 'c', label: 'Desactivar SCM para no perder el Replay', correct: false },
+        {
+          id: 'a',
+          label: 'Dejar el script de Replay como fuente de verdad del job',
+          correct: false,
+          hint: 'El siguiente build vuelve a leer el `Jenkinsfile` de Git y pierdes el arreglo.',
+        },
+        {
+          id: 'b',
+          label: 'Llevar el diff al `Jenkinsfile` del repo y commitear',
+          correct: true,
+        },
+        {
+          id: 'c',
+          label: 'Desactivar el SCM del job para no perder el Replay',
+          correct: false,
+          hint: 'Sin SCM pierdes historial, revisión y el resto de ramas.',
+        },
       ],
       explanation:
         'Replay es un laboratorio. La fuente de verdad sigue siendo el `Jenkinsfile` versionado.',
@@ -95,8 +117,18 @@ post {
           label: "`buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '10'))`",
           correct: true,
         },
-        { id: 'b', label: '`skipDefaultCheckout()`', correct: false },
-        { id: 'c', label: '`timestamps()` solamente', correct: false },
+        {
+          id: 'b',
+          label: '`skipDefaultCheckout()`',
+          correct: false,
+          hint: 'Evita un checkout; no borra nada del historial.',
+        },
+        {
+          id: 'c',
+          label: '`timestamps()` solamente',
+          correct: false,
+          hint: 'Añade la hora al log; el disco sigue igual.',
+        },
       ],
       explanation:
         '`logRotator` recorta historial y artefactos. `timestamps` ayuda a leer logs, no libera disco.',
@@ -107,9 +139,23 @@ post {
       title: 'Workspace',
       prompt: 'Un agent compartido falla un día sí y otro no por ficheros leftover. ¿Qué higiene aplicas?',
       choices: [
-        { id: 'a', label: '`cleanWs()` en `post { always }` y checkout limpio', correct: true },
-        { id: 'b', label: 'Desactivar todos los tests flaky', correct: false },
-        { id: 'c', label: 'Aumentar el timeout a 6 horas', correct: false },
+        {
+          id: 'a',
+          label: '`cleanWs()` en `post { always }` y checkout limpio',
+          correct: true,
+        },
+        {
+          id: 'b',
+          label: 'Desactivar los tests que fallan un día sí y otro no',
+          correct: false,
+          hint: 'Los tests avisan del problema: los ficheros seguirían ahí.',
+        },
+        {
+          id: 'c',
+          label: 'Subir el `timeout` a 6 horas y relanzar cuando falle',
+          correct: false,
+          hint: 'No falta tiempo: sobran ficheros del build anterior.',
+        },
       ],
       explanation:
         'Los leftovers son un clásico de agents sticky. Limpia al terminar; no tapes el síntoma con más timeout.',

@@ -1,6 +1,7 @@
 import type { ChecklistItem, ModuleId } from '../types/curriculum'
 import { getModuleProgress } from '../lib/progress'
 import { useProgress } from '../context/useProgress'
+import { InlineCode } from './InlineCode'
 
 type ChecklistProps = {
   moduleId: ModuleId
@@ -29,7 +30,7 @@ export function Checklist({ moduleId, items }: ChecklistProps) {
                   className="mt-1"
                 />
                 <span className={checked ? 'text-muted line-through' : ''}>
-                  {item.label}
+                  <InlineCode text={item.label} />
                 </span>
               </label>
             </li>

@@ -105,15 +105,17 @@ export function JenkinsfilePlayground({
         {PLAYGROUND_TOGGLES.filter((toggle) =>
           config.availableToggles.includes(toggle.id),
         ).map((toggle) => {
-          const on = toggles[toggle.id]
+          const unused = toggle.id === 'dockerAgent' && stack === 'docker'
+          const on = toggles[toggle.id] && !unused
           return (
             <button
               key={toggle.id}
               type="button"
               title={toggle.hint}
               aria-pressed={on}
+              disabled={unused}
               onClick={() => flip(toggle.id)}
-              className={`rounded-full border px-3 py-1.5 text-xs font-medium ${
+              className={`rounded-full border px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 ${
                 on
                   ? 'border-ok/60 bg-ok/15 text-ok'
                   : 'border-line bg-raised text-muted'

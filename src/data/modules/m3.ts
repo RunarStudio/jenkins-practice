@@ -38,7 +38,7 @@ export const m3: CurriculumModule = {
       id: 'matrix',
       title: 'matrix para combinaciones',
       bullets: [
-        '`matrix { axes { axis { name \'NODE\'; values \'18\', \'20\', \'22\' } } }` genera celdas.',
+        '`matrix { axes { axis { name \'NODE\'; values \'22\', \'24\', \'26\' } } }` genera celdas.',
         '`excludes` quita combinaciones imposibles.',
         'Úsalo para versiones de runtime, no para 40 micro-stages.',
       ],
@@ -48,7 +48,7 @@ export const m3: CurriculumModule = {
       title: 'Cache, stash y concurrencia',
       bullets: [
         '`stash` / `unstash` pasan artefactos entre stages/agents. No es un cache de dependencias.',
-        'Cache real: volumen Docker (`-v $HOME/.m2:/root/.m2`) o directorio persistente del agent.',
+        'Cache real: volumen Docker en una carpeta neutra (`-v $HOME/.m2:/cache` + `-Dmaven.repo.local=/cache`) o directorio persistente del agent. `/root` no sirve: el contenedor no corre como root.',
         '`disableConcurrentBuilds()` evita dos builds de la misma rama pisándose.',
         '`timeout` por pipeline o por stage: un e2e colgado no debe vivir horas.',
       ],
@@ -67,9 +67,23 @@ export const m3: CurriculumModule = {
       title: 'Decisión DevOps',
       prompt: 'Unit tarda 4 min y Lint 3 min. Tienes 4 executors libres. ¿Qué ganas más?',
       choices: [
-        { id: 'a', label: 'Dejarlos en serie: más simple de leer', correct: false },
-        { id: 'b', label: '`parallel` + `failFast true`', correct: true },
-        { id: 'c', label: 'Subir el `timeout` a 2 horas', correct: false },
+        {
+          id: 'a',
+          label: 'Dejarlos en serie: es más simple de leer',
+          correct: false,
+          hint: 'Con executors libres pagas 7 min por algo que cabe en 4.',
+        },
+        {
+          id: 'b',
+          label: '`parallel` + `failFast true`',
+          correct: true,
+        },
+        {
+          id: 'c',
+          label: 'Subir el `timeout` a 2 horas',
+          correct: false,
+          hint: 'El `timeout` corta builds colgados; no acelera los que van bien.',
+        },
       ],
       explanation:
         'En paralelo el wall-clock baja a ~4 min. `failFast` evita gastar el Lint si Unit ya rompió el contrato.',
@@ -86,9 +100,23 @@ export const m3: CurriculumModule = {
     }
 }`,
       choices: [
-        { id: 'a', label: 'Añadir `failFast true` junto a `parallel`', correct: true },
-        { id: 'b', label: 'Cambiar `parallel` por `matrix`', correct: false },
-        { id: 'c', label: 'Poner `agent none` en el stage Checks', correct: false },
+        {
+          id: 'a',
+          label: 'Añadir `failFast true` junto a `parallel`',
+          correct: true,
+        },
+        {
+          id: 'b',
+          label: 'Cambiar `parallel` por `matrix` con un eje por check',
+          correct: false,
+          hint: '`matrix` repite los mismos stages con otros valores; por sí sola no corta a los hermanos.',
+        },
+        {
+          id: 'c',
+          label: 'Poner `agent none` en el stage Checks',
+          correct: false,
+          hint: '`agent` decide dónde corre un stage, no cuándo se aborta.',
+        },
       ],
       explanation:
         '`failFast true` es la opción Declarative para cortar ramas hermanas. Sin ella, Lint sigue aunque Unit ya falló.',
@@ -99,9 +127,23 @@ export const m3: CurriculumModule = {
       title: 'stash no es cache',
       prompt: 'Maven baja el mundo en cada build. ¿Qué cachea de verdad las deps?',
       choices: [
-        { id: 'a', label: '`stash` del directorio `~/.m2` al final del job', correct: false },
-        { id: 'b', label: 'Volumen o workspace persistente de `.m2` / `.npm` en el agent', correct: true },
-        { id: 'c', label: '`archiveArtifacts` de todos los jars de dependencias', correct: false },
+        {
+          id: 'a',
+          label: '`stash` de `~/.m2` al final del job y `unstash` en el siguiente',
+          correct: false,
+          hint: '`stash` se borra al terminar el build: el siguiente no lo ve.',
+        },
+        {
+          id: 'b',
+          label: 'Un volumen o carpeta persistente para `.m2` en el agent',
+          correct: true,
+        },
+        {
+          id: 'c',
+          label: '`archiveArtifacts` de todos los jars de dependencias',
+          correct: false,
+          hint: 'Eso los guarda como descargas del build; Maven no los busca ahí.',
+        },
       ],
       explanation:
         '`stash` vive dentro de UN build. El cache de dependencias tiene que sobrevivir entre builds: volumen, agent sticky o registry.',

@@ -73,8 +73,18 @@ export const m9: CurriculumModule = {
           label: "`withCredentials([string(credentialsId: 'registry-token', variable: 'REGISTRY_TOKEN')])`",
           correct: true,
         },
-        { id: 'b', label: 'Pegar el token en `environment` del Jenkinsfile', correct: false },
-        { id: 'c', label: 'Guardarlo como parámetro string del job', correct: false },
+        {
+          id: 'b',
+          label: 'Pegar el token en `environment` del Jenkinsfile',
+          correct: false,
+          hint: 'Queda en Git para siempre, a la vista de quien lea el repo.',
+        },
+        {
+          id: 'c',
+          label: 'Guardarlo como parámetro string del job',
+          correct: false,
+          hint: 'Los parámetros quedan guardados en cada build, fuera del store de credenciales.',
+        },
       ],
       explanation:
         'El store de credenciales + `withCredentials` replica el secreto inyectado, con masking y sin vivir en Git.',
@@ -87,11 +97,21 @@ export const m9: CurriculumModule = {
       choices: [
         {
           id: 'a',
-          label: 'Agent Docker + `docker run`/compose del servicio en un stage, o sidecar documentado',
+          label: 'Un Postgres efímero por build, desde un agent con Docker',
           correct: true,
         },
-        { id: 'b', label: 'Instalar Postgres en el controller', correct: false },
-        { id: 'c', label: 'Saltar los tests de integración hasta “más adelante” sin ticket', correct: false },
+        {
+          id: 'b',
+          label: 'Instalar un Postgres fijo en el controller y compartirlo',
+          correct: false,
+          hint: 'Los builds se pisan los datos y el controller carga con otro servicio.',
+        },
+        {
+          id: 'c',
+          label: 'Saltar los tests de integración hasta “más adelante”, sin ticket',
+          correct: false,
+          hint: 'Pierdes justo los tests que cubrían la base de datos.',
+        },
       ],
       explanation:
         'Jenkins no clona el bloque `services:` tal cual. El patrón portable es un agent con Docker y un servicio efímero en el Pipeline.',
@@ -111,9 +131,23 @@ export const m9: CurriculumModule = {
     }
 }`,
       choices: [
-        { id: 'a', label: "`when { branch 'main' }` en el stage Publish", correct: true },
-        { id: 'b', label: 'Dejar el `script {}`: es más explícito', correct: false },
-        { id: 'c', label: 'Mover el if al `agent`', correct: false },
+        {
+          id: 'a',
+          label: "`when { branch 'main' }` en el stage Publish",
+          correct: true,
+        },
+        {
+          id: 'b',
+          label: 'Dejar el `script {}`: la condición se ve en el código',
+          correct: false,
+          hint: 'El stage sale en verde aunque no publique nada: la UI no dice que se saltó.',
+        },
+        {
+          id: 'c',
+          label: 'Mover el `if` al bloque `agent` del stage',
+          correct: false,
+          hint: '`agent` elige dónde corre, no si corre.',
+        },
       ],
       explanation:
         '`when` deja el stage visible como skipped en la UI. El `if` dentro de `script` oculta la intención y ensucia Replay.',
@@ -135,23 +169,23 @@ export const m9: CurriculumModule = {
     {
       id: 'runs-on',
       yamlConcept: 'runs-on / image',
-      yamlExample: 'runs-on: ubuntu-latest\ncontainer: node:20',
-      jenkinsPattern: "agent {\n  docker {\n    image 'node:20-alpine'\n    label 'linux && docker'\n  }\n}",
+      yamlExample: 'runs-on: ubuntu-latest\ncontainer: node:24',
+      jenkinsPattern: "agent {\n  docker {\n    image 'node:24-alpine'\n    label 'linux && docker'\n  }\n}",
       note: 'La imagen del container YAML es el Docker agent. El label elige el pool.',
     },
     {
       id: 'cache',
       yamlConcept: 'cache',
       yamlExample: 'cache:\n  paths: [~/.npm]',
-      jenkinsPattern: "agent {\n  docker {\n    image 'node:20-alpine'\n    args '-v $HOME/.npm:/root/.npm'\n  }\n}",
-      note: 'Jenkins no tiene cache key nativo. Volumen del agent o plugin de cache.',
+      jenkinsPattern: "agent {\n  docker {\n    image 'node:24-alpine'\n    args '-v $HOME/.npm:/cache -e npm_config_cache=/cache'\n  }\n}",
+      note: 'Jenkins no tiene cache key nativo. Volumen del agent o plugin de cache. Crea antes `~/.npm` en el agent: si falta, Docker la crea como root y npm no puede escribir.',
     },
     {
       id: 'services',
       yamlConcept: 'services',
       yamlExample: 'services:\n  postgres:\n    image: postgres:16',
-      jenkinsPattern: "stage('IT') {\n  steps {\n    sh 'docker run -d --name pg postgres:16'\n    sh 'npm run test:it'\n  }\n}",
-      note: 'Servicio efímero en el agent Docker. Limpia el contenedor en `post`.',
+      jenkinsPattern: "stage('IT') {\n  steps {\n    script {\n      docker.image('postgres:16').withRun('-e POSTGRES_PASSWORD=test') { pg ->\n        docker.image('postgres:16').inside(\"--link ${pg.id}:db\") {\n          sh 'until pg_isready -h db -U postgres; do sleep 1; done'\n        }\n        docker.image('node:24-alpine').inside(\"--link ${pg.id}:db\") {\n          sh 'PGHOST=db PGUSER=postgres PGPASSWORD=test npm run test:it'\n        }\n      }\n    }\n  }\n}",
+      note: '`withRun` da a cada build su Postgres y lo borra al salir, aunque fallen los tests. Corre en un agent con Docker, sin contenedor propio.',
     },
     {
       id: 'secrets',
@@ -184,8 +218,8 @@ export const m9: CurriculumModule = {
     {
       id: 'matrix',
       yamlConcept: 'matrix',
-      yamlExample: 'strategy:\n  matrix:\n    node: [18, 20, 22]',
-      jenkinsPattern: "matrix {\n  axes {\n    axis {\n      name 'NODE'\n      values '18', '20', '22'\n    }\n  }\n  stages { … }\n}",
+      yamlExample: 'strategy:\n  matrix:\n    node: [22, 24, 26]',
+      jenkinsPattern: "matrix {\n  axes {\n    axis {\n      name 'NODE'\n      values '22', '24', '26'\n    }\n  }\n  stages { … }\n}",
       note: 'Misma idea: producto cartesiano de ejes. Usa `excludes` para huecos.',
     },
     {
@@ -193,7 +227,7 @@ export const m9: CurriculumModule = {
       yamlConcept: 'if / rules',
       yamlExample: 'if: github.ref == \'refs/heads/main\'',
       jenkinsPattern: "when { branch 'main' }",
-      note: 'Prefiere `when` a un `if` dentro de `script {}`.',
+      note: 'Prefiere `when` a un `if` dentro de `script {}`. `branch` solo funciona en Multibranch.',
     },
     {
       id: 'timeout',

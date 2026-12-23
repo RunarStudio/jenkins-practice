@@ -30,7 +30,7 @@ export const m6: CurriculumModule = {
       code: `// vars/stdNodePipeline.groovy
 def call(Map cfg = [:]) {
     pipeline {
-        agent { docker { image cfg.image ?: 'node:20-alpine' } }
+        agent { docker { image cfg.image ?: 'node:24-alpine' } }
         stages {
             stage('Test') { steps { sh 'npm ci && npm test' } }
         }
@@ -68,9 +68,23 @@ def call(Map cfg = [:]) {
       title: 'Decisión DevOps',
       prompt: 'Quieres un step `notifySlack()` usable desde cualquier Jenkinsfile. ¿Dónde vive?',
       choices: [
-        { id: 'a', label: '`vars/notifySlack.groovy` en la Shared Library', correct: true },
-        { id: 'b', label: 'Un gist pegado en cada repo', correct: false },
-        { id: 'c', label: 'Solo en `src/`, sin archivo en `vars/`', correct: false },
+        {
+          id: 'a',
+          label: '`vars/notifySlack.groovy` en la Shared Library',
+          correct: true,
+        },
+        {
+          id: 'b',
+          label: 'Un gist con la función, pegado en cada `Jenkinsfile`',
+          correct: false,
+          hint: 'Cada copia envejece por su cuenta: es el copy-paste que quieres quitar.',
+        },
+        {
+          id: 'c',
+          label: 'Solo en `src/`, sin archivo en `vars/`',
+          correct: false,
+          hint: '`src/` guarda clases: no aparecen como step global.',
+        },
       ],
       explanation:
         'Los steps globales salen de `vars/`. `src/` es para clases; puedes envolver la clase con un `vars/` fino.',
@@ -83,9 +97,23 @@ def call(Map cfg = [:]) {
       brokenJenkinsfile: `@Library('platform') _
 stdNodePipeline()`,
       choices: [
-        { id: 'a', label: "`@Library('platform@1.4.2') _`", correct: true },
-        { id: 'b', label: "`@Library('platform@main') _` y auto-update cada hora", correct: false },
-        { id: 'c', label: 'Copiar la lib dentro de cada repo aplicación', correct: false },
+        {
+          id: 'a',
+          label: "`@Library('platform@1.4.2') _`",
+          correct: true,
+        },
+        {
+          id: 'b',
+          label: "`@Library('platform@main') _` y auto-update cada hora",
+          correct: false,
+          hint: '`main` se mueve: cada merge de la lib cambia tus builds sin avisar.',
+        },
+        {
+          id: 'c',
+          label: 'Copiar la lib dentro de cada repo aplicación',
+          correct: false,
+          hint: 'Vuelves al copy-paste: un arreglo son 40 PRs.',
+        },
       ],
       explanation:
         'Pinnea tag o SHA. `main` convierte cada merge de la lib en un deploy accidental de CI.',
@@ -96,9 +124,23 @@ stdNodePipeline()`,
       title: 'Trusted library',
       prompt: 'Marcas la Shared Library como trusted. ¿Qué implica?',
       choices: [
-        { id: 'a', label: 'Solo cambia el color del job en la UI', correct: false },
-        { id: 'b', label: 'Puede ejecutar APIs fuera del sandbox: quien pushea a ese SCM tiene mucho poder', correct: true },
-        { id: 'c', label: 'Desactiva withCredentials', correct: false },
+        {
+          id: 'a',
+          label: 'Solo cambia el sitio donde se configura en la UI',
+          correct: false,
+          hint: 'También cambian los permisos con los que corre su código.',
+        },
+        {
+          id: 'b',
+          label: 'Su código corre sin sandbox: quien pushea ahí tiene mucho poder',
+          correct: true,
+        },
+        {
+          id: 'c',
+          label: 'Sus steps dejan de poder usar `withCredentials`, por seguridad',
+          correct: false,
+          hint: 'Al contrario: gana permisos, no los pierde.',
+        },
       ],
       explanation:
         'Trusted = fuera del sandbox Groovy. Protege el SCM de la lib como protegerías el propio controller.',

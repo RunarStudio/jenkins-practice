@@ -1,4 +1,5 @@
 import type { MigrationRow } from '../types/curriculum'
+import { InlineCode } from './InlineCode'
 
 export function MigrationMap({ rows }: { rows: MigrationRow[] }) {
   return (
@@ -33,7 +34,9 @@ export function MigrationMap({ rows }: { rows: MigrationRow[] }) {
                 </pre>
               </div>
             </div>
-            <p className="border-t border-line px-4 py-2 text-xs text-muted">{row.note}</p>
+            <p className="border-t border-line px-4 py-2 text-xs text-muted">
+              <InlineCode text={row.note} />
+            </p>
           </article>
         ))}
       </div>

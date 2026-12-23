@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Checklist } from '../components/Checklist'
 import { CodeBlock } from '../components/CodeBlock'
+import { InlineCode } from '../components/InlineCode'
 import { JenkinsfilePlayground } from '../components/JenkinsfilePlayground'
 import { MigrationMap } from '../components/MigrationMap'
 import { MiniChallenge } from '../components/MiniChallenge'
@@ -73,7 +74,9 @@ export function ModulePage() {
             <h2 className="mb-2 text-base font-semibold">{block.title}</h2>
             <ul className="list-disc space-y-1 break-words pl-5 text-sm leading-6 text-text/90">
               {block.bullets.map((bullet) => (
-                <li key={bullet}>{bullet}</li>
+                <li key={bullet}>
+                  <InlineCode text={bullet} />
+                </li>
               ))}
             </ul>
             {block.code ? (
@@ -82,7 +85,9 @@ export function ModulePage() {
               </div>
             ) : null}
             {block.note ? (
-              <p className="mt-3 text-xs leading-5 text-muted">{block.note}</p>
+              <p className="mt-3 text-xs leading-5 text-muted">
+                <InlineCode text={block.note} />
+              </p>
             ) : null}
           </section>
         ))}
