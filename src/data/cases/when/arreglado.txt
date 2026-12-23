@@ -1,0 +1,15 @@
+[Pipeline] Start of Pipeline
+Running on agent-1 in /home/jenkins/agent/workspace/app-multibranch_main
+[Pipeline] { (Declarative: Checkout SCM)
+Checking out Revision a21648d (main)
+Commit message: "Corrige el build"
+[Pipeline] { (Build)
++ mkdir -p dist
++ cp -r src dist/
+[Pipeline] { (Package)
++ tar -czf app.tgz dist
+[Pipeline] { (Deploy)
++ mkdir -p release
++ tar -xzf app.tgz -C release
+[Pipeline] End of Pipeline
+Finished: SUCCESS

@@ -1,0 +1,27 @@
+[Pipeline] Start of Pipeline
+Running on agent-1 in /home/jenkins/agent/workspace/web-build
+[Pipeline] { (Declarative: Checkout SCM)
+Checking out Revision c3e9148 (refs/remotes/origin/main)
+Commit message: "Guarda el log del build"
+[Pipeline] { (Build)
++ npm run build
++ tee build.log
+
+> web@1.4.0 build
+> node build.js
+
+/home/jenkins/agent/workspace/web-build/build.js:2
+if (!process.env.API_URL) throw new Error('Falta la variable API_URL')
+                          ^
+
+Error: Falta la variable API_URL
+    at Object.<anonymous> (/home/jenkins/agent/workspace/web-build/build.js:2:33)
+    at Module._compile (node:internal/modules/cjs/loader:1941:14)
+[…]
+Node.js v24.24.0
+[Pipeline] { (Archive)
+Archiving artifacts
+‘dist/**’ doesn’t match anything, but ‘**’ does. Perhaps that’s what you mean?
+[Pipeline] End of Pipeline
+ERROR: No artifacts found that match the file pattern "dist/**". Configuration error?
+Finished: FAILURE

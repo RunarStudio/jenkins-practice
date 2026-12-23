@@ -1,0 +1,15 @@
+pipeline {
+    agent { label 'linux' }
+    stages {
+        stage('Version') {
+            steps {
+                sh 'grep 'version' package.json'
+            }
+        }
+        stage('Package') {
+            steps {
+                sh 'tar -czf web.tgz src'
+            }
+        }
+    }
+}

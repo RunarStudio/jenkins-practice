@@ -11,6 +11,7 @@ export type ModuleProgress = {
 
 export type ProgressState = {
   modules: Partial<Record<ModuleId, ModuleProgress>>
+  cases: Record<string, boolean>
 }
 
 export function emptyModuleProgress(): ModuleProgress {
@@ -23,7 +24,7 @@ export function emptyModuleProgress(): ModuleProgress {
 }
 
 export function emptyProgress(): ProgressState {
-  return { modules: {} }
+  return { modules: {}, cases: {} }
 }
 
 export function loadProgress(
@@ -48,7 +49,7 @@ export function loadProgress(
         checklist: { ...saved?.checklist },
       }
     }
-    return { modules }
+    return { modules, cases: { ...parsed.cases } }
   } catch {
     return emptyProgress()
   }

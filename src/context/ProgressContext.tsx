@@ -6,6 +6,7 @@ import {
 } from 'react'
 import { MODULES } from '../data/modules'
 import {
+  emptyProgress,
   getModuleProgress,
   loadProgress,
   moduleCompletionRatio,
@@ -24,6 +25,7 @@ function updateModule(
 ): ProgressState {
   const current = getModuleProgress(state, id)
   return {
+    ...state,
     modules: {
       ...state.modules,
       [id]: updater(current),
@@ -93,8 +95,15 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     [commit],
   )
 
+  const markCase = useCallback(
+    (caseId: string) => {
+      commit((prev) => ({ ...prev, cases: { ...prev.cases, [caseId]: true } }))
+    },
+    [commit],
+  )
+
   const reset = useCallback(() => {
-    commit(() => ({ modules: {} }))
+    commit(emptyProgress)
   }, [commit])
 
   const value = useMemo<ProgressContextValue>(
@@ -108,10 +117,12 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       markSummarySeen,
       markPlaygroundTried,
       markChallenge,
+      markCase,
       toggleChecklist,
       reset,
     }),
     [
+      markCase,
       markChallenge,
       markPlaygroundTried,
       markSummarySeen,

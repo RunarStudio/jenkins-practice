@@ -1,0 +1,23 @@
+pipeline {
+    agent {
+        docker {
+            image 'node:24-slim'
+            label 'linux && docker'
+        }
+    }
+    environment {
+        HOME = "${WORKSPACE_TMP}"
+    }
+    stages {
+        stage('Build') {
+            steps {
+                sh 'npm run build | tee build.log'
+            }
+        }
+        stage('Archive') {
+            steps {
+                archiveArtifacts 'dist/**'
+            }
+        }
+    }
+}

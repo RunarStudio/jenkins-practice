@@ -14,6 +14,7 @@ describe('progress', () => {
     expect(moduleCompletionRatio(module, empty)).toBe(0)
 
     const next = {
+      cases: {},
       modules: {
         m1: {
           summarySeen: true,
@@ -37,5 +38,12 @@ describe('progress', () => {
       checklist: {},
     })
     expect(overallProgressRatio(MODULES, state)).toBeGreaterThan(0)
+  })
+
+  it('loads progress saved before the cases existed', () => {
+    const saved = JSON.stringify({ modules: { m1: { summarySeen: true } } })
+    const state = loadProgress({ getItem: () => saved })
+    expect(state.cases).toEqual({})
+    expect(state.modules.m1?.summarySeen).toBe(true)
   })
 })

@@ -9,6 +9,7 @@ Este repo separa **datos del currículo**, **lógica** y **UI** para que puedas 
 | Tipos del currículo | `src/types/curriculum.ts` |
 | Un módulo | `src/data/modules/mN.ts` |
 | Registro de módulos | `src/data/modules/index.ts` |
+| Casos de «Rompe y arregla» | `src/data/cases/` |
 | Índice de búsqueda | `src/data/searchIndex.ts` |
 | Generador de Jenkinsfile | `src/lib/jenkinsfileBuilder.ts` |
 | Progreso `localStorage` | `src/lib/progress.ts` |
@@ -36,6 +37,20 @@ Los `id` de retos y checklist deben ser únicos (`m10-c1`, `m10-k1`).
 - Cada choice incorrecta lleva `hint`: una pista de por qué no encaja, sin decir cuál es la buena.
 - Que la correcta no sea siempre la más larga; el orden se baraja solo.
 - `explanation` dice **por qué**, en 1–3 frases. Sale al acertar.
+
+## Casos de «Rompe y arregla»
+
+Cada caso es una entrada en `src/data/cases/index.ts` y una carpeta con el mismo `id`:
+
+- `roto.jenkinsfile` y `arreglado.jenkinsfile`
+- `roto.txt` y `arreglado.txt`: el log de cada uno
+
+Reglas:
+
+- **El log sale de un build real**, no de memoria. Puedes quitar líneas y acortar hashes; marca con `[…]` los cortes largos. Conserva las líneas `[Pipeline] { (Stage)`: de ahí sale la vista de stages.
+- `culprits`: el texto completo de las líneas que explican la causa.
+- `clues`: pistas para las líneas que engañan. Gana la primera que coincide.
+- `fixes`: una sola correcta. Prueba también las incorrectas, para que su `hint` diga lo que pasa de verdad.
 
 ## Playground
 

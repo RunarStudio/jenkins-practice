@@ -1,0 +1,27 @@
+[Pipeline] Start of Pipeline
+Running on agent-1 in /home/jenkins/agent/workspace/api
+[Pipeline] { (Declarative: Checkout SCM)
+Checking out Revision 0ff7abf (refs/remotes/origin/main)
+Commit message: "Prueba la API contra Postgres"
+[Pipeline] { (Build)
++ tar -czf api.tgz src
+[Pipeline] { (Integration)
++ docker run -d postgres:16
++ sleep 5
++ docker logs c68423f0964a
+Error: Database is uninitialized and superuser password is not specified.
+       You must specify POSTGRES_PASSWORD to a non-empty value for the
+       superuser. For example, "-e POSTGRES_PASSWORD=password" on "docker run".
+
+       You may also use "POSTGRES_HOST_AUTH_METHOD=trust" to allow all
+       connections without a password. This is *not* recommended.
+
+       See PostgreSQL documentation about "trust":
+       https://www.postgresql.org/docs/current/auth-trust.html
++ docker exec c68423f0964a psql -U postgres -c select 1
+Error response from daemon: container c68423f0964a is not running
+[Pipeline] { (Deploy)
+Stage "Deploy" skipped due to earlier failure(s)
+[Pipeline] End of Pipeline
+ERROR: script returned exit code 1
+Finished: FAILURE

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
+import { BUILD_CASES } from '../data/cases'
 import { MODULES } from '../data/modules'
 import { useProgress } from '../context/useProgress'
 import { ProgressBar } from './ProgressBar'
 import { SearchPalette } from './SearchPalette'
 
 export function AppShell() {
-  const { overall, moduleRatio } = useProgress()
+  const { overall, moduleRatio, state } = useProgress()
   const [searchOpen, setSearchOpen] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
   const { pathname, search } = useLocation()
@@ -84,6 +85,20 @@ export function AppShell() {
                 </span>
               </NavLink>
             ))}
+            <NavLink
+              to="/rompe-y-arregla"
+              onClick={() => setNavOpen(false)}
+              className={({ isActive }) =>
+                `flex items-center justify-between rounded-lg border-t border-line px-3 py-2 text-sm ${
+                  isActive ? 'bg-raised text-gold' : 'text-muted hover:text-text'
+                }`
+              }
+            >
+              Rompe y arregla
+              <span className="font-mono text-[11px]">
+                {BUILD_CASES.filter((item) => state.cases[item.id]).length}/{BUILD_CASES.length}
+              </span>
+            </NavLink>
           </nav>
         </aside>
         <main className="min-w-0">

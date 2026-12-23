@@ -1,4 +1,5 @@
 import type { SearchHit } from '../types/curriculum'
+import { BUILD_CASES } from './cases'
 import { MODULES } from './modules'
 
 const DIRECTIVES: SearchHit[] = [
@@ -203,9 +204,19 @@ const MODULE_HITS: SearchHit[] = MODULES.map((module) => ({
   keywords: [module.slug, module.title, ...module.tags],
 }))
 
+const CASE_HITS: SearchHit[] = BUILD_CASES.map((item) => ({
+  id: `case-${item.id}`,
+  kind: 'case',
+  title: `Caso ${item.number}. ${item.title}`,
+  subtitle: 'Rompe y arregla: lee el log y arregla el build',
+  href: `/rompe-y-arregla/${item.id}`,
+  keywords: ['rompe', 'arregla', 'log', 'build', 'rojo', 'debug', item.job],
+}))
+
 export const SEARCH_INDEX: SearchHit[] = [
   ...MODULE_HITS,
   ...DIRECTIVES,
   ...TIPS,
   ...RECIPES,
+  ...CASE_HITS,
 ]

@@ -1,0 +1,20 @@
+[Pipeline] Start of Pipeline
+Running on agent-1 in /home/jenkins/agent/workspace/app
+[Pipeline] { (Declarative: Checkout SCM)
+Checking out Revision f2356bd (refs/remotes/origin/main)
+Commit message: "Empaqueta solo en main"
+[Pipeline] { (Build)
++ mkdir -p dist
++ cp -r src dist/
+[Pipeline] { (Package)
+Stage "Package" skipped due to when conditional
+[Pipeline] { (Deploy)
++ mkdir -p release
++ tar -xzf app.tgz -C release
+tar (child): app.tgz: Cannot open: No such file or directory
+tar (child): Error is not recoverable: exiting now
+tar: Child returned status 2
+tar: Error is not recoverable: exiting now
+[Pipeline] End of Pipeline
+ERROR: script returned exit code 2
+Finished: FAILURE

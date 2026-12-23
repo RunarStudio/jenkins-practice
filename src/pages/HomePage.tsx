@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom'
 import { ProgressBar } from '../components/ProgressBar'
 import { useProgress } from '../context/useProgress'
+import { BUILD_CASES } from '../data/cases'
 import { MODULES } from '../data/modules'
 
 export function HomePage() {
-  const { overall, moduleRatio } = useProgress()
+  const { overall, moduleRatio, state } = useProgress()
+  const solvedCases = BUILD_CASES.filter((item) => state.cases[item.id]).length
 
   return (
     <div className="space-y-8">
@@ -30,6 +32,22 @@ export function HomePage() {
           {' '}para buscar directivas y tips.
         </p>
       </section>
+
+      <Link
+        to="/rompe-y-arregla"
+        className="block rounded-xl border border-accent/60 bg-panel p-4 transition hover:border-accent md:p-6"
+      >
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="font-mono text-xs text-accent">✕ FAILURE</span>
+          <span className="text-xs text-muted">
+            {solvedCases} de {BUILD_CASES.length} casos
+          </span>
+        </div>
+        <h2 className="text-lg font-semibold">Rompe y arregla</h2>
+        <p className="mt-1 text-sm text-muted">
+          Abre un build en rojo, encuentra la línea culpable en el log y ponlo en verde.
+        </p>
+      </Link>
 
       <section>
         <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-gold">
