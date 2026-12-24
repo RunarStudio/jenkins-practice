@@ -1,0 +1,21 @@
+[Pipeline] Start of Pipeline
+Running on agent-1 in /home/jenkins/agent/workspace/web-publish
+[Pipeline] { (Declarative: Checkout SCM)
+Checking out Revision 6c7598f (refs/remotes/origin/main)
+Commit message: "Corrige el build"
+[Pipeline] { (Build)
++ docker build -q -t registry.example.com/web:2 .
+sha256:82d7c4abc15b
+[Pipeline] { (Publish)
+Masking supported pattern matches of $TOKEN
++ echo ****
++ docker login registry.example.com -u ci --password-stdin
+WARNING! Your password will be stored unencrypted in /home/jenkins/.docker/config.json.
+Configure a credential helper to remove this warning. See
+https://docs.docker.com/engine/reference/commandline/login/#credentials-store
+
+Login Succeeded
++ docker push -q registry.example.com/web:2
+registry.example.com/web:2
+[Pipeline] End of Pipeline
+Finished: SUCCESS

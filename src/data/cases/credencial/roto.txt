@@ -1,0 +1,12 @@
+[Pipeline] Start of Pipeline
+Running on agent-1 in /home/jenkins/agent/workspace/web-publish
+[Pipeline] { (Declarative: Checkout SCM)
+Checking out Revision 4875e63 (refs/remotes/origin/main)
+Commit message: "Publica la imagen"
+[Pipeline] { (Build)
++ docker build -q -t registry.example.com/web:1 .
+sha256:82d7c4abc15b
+[Pipeline] { (Publish)
+[Pipeline] End of Pipeline
+ERROR: Could not find credentials entry with ID 'registry-tokn'
+Finished: FAILURE

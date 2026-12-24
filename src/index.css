@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-ink: #0b0f14;
+  --color-panel: #121821;
+  --color-raised: #18212c;
+  --color-line: #2a3848;
+  --color-muted: #93a4b8;
+  --color-text: #e8eef6;
+  --color-accent: #e24b45;
+  --color-gold: #e8b84a;
+  --color-ok: #3ecf8e;
+  --color-info: #6cb6ff;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+  background: var(--color-ink);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-gold) 40%, transparent);
+}
+
+.jenkins-token-keyword {
+  color: #ff8b84;
+}
+.jenkins-token-directive {
+  color: #e8b84a;
+}
+.jenkins-token-string {
+  color: #8ee0b0;
+}
+.jenkins-token-comment {
+  color: #7d8ea3;
+  font-style: italic;
+}
+.jenkins-token-fn {
+  color: #6cb6ff;
+}

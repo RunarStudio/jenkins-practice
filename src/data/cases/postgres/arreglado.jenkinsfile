@@ -1,0 +1,25 @@
+pipeline {
+    agent { label 'linux && docker' }
+    stages {
+        stage('Build') {
+            steps {
+                sh 'tar -czf api.tgz src'
+            }
+        }
+        stage('Integration') {
+            steps {
+                script {
+                    docker.image('postgres:16').withRun('-e POSTGRES_PASSWORD=test') { db ->
+                        sh "sleep 5; docker logs ${db.id}"
+                        sh "docker exec ${db.id} psql -U postgres -c 'select 1'"
+                    }
+                }
+            }
+        }
+        stage('Deploy') {
+            steps {
+                sh 'echo Desplegando api'
+            }
+        }
+    }
+}

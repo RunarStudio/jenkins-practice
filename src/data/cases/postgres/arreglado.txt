@@ -1,0 +1,32 @@
+[Pipeline] Start of Pipeline
+Running on agent-1 in /home/jenkins/agent/workspace/api
+[Pipeline] { (Declarative: Checkout SCM)
+Checking out Revision 7560ab9 (refs/remotes/origin/main)
+Commit message: "Corrige el build"
+[Pipeline] { (Build)
++ tar -czf api.tgz src
+[Pipeline] { (Integration)
++ docker run -d -e POSTGRES_PASSWORD=test postgres:16
++ sleep 5
++ docker logs 4d4fca3f1daf
+The files belonging to this database system will be owned by user "postgres".
+[…]
+PostgreSQL init process complete; ready for start up.
+
+2026-12-23 10:18:59.640 UTC [1] LOG:  starting PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+2026-12-23 10:18:59.641 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+2026-12-23 10:18:59.641 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+2026-12-23 10:18:59.643 UTC [1] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-12-23 10:18:59.646 UTC [62] LOG:  database system was shut down at 2026-12-23 10:18:59 UTC
+2026-12-23 10:18:59.649 UTC [1] LOG:  database system is ready to accept connections
++ docker exec 4d4fca3f1daf psql -U postgres -c select 1
+ ?column?
+----------
+        1
+(1 row)
+
+[Pipeline] { (Deploy)
++ echo Desplegando api
+Desplegando api
+[Pipeline] End of Pipeline
+Finished: SUCCESS

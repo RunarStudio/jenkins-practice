@@ -1,0 +1,15 @@
+[Pipeline] Start of Pipeline
+Running on agent-1 in /home/jenkins/agent/workspace/web-build
+[Pipeline] { (Declarative: Checkout SCM)
+Checking out Revision 7608edf (refs/remotes/origin/main)
+Commit message: "Corrige el build"
+[Pipeline] { (Build)
+
+> web@1.4.0 build
+> node build.js
+
+dist/config.json generado
+[Pipeline] { (Archive)
+Archiving artifacts
+[Pipeline] End of Pipeline
+Finished: SUCCESS

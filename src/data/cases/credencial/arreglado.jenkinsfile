@@ -1,0 +1,18 @@
+pipeline {
+    agent { label 'linux && docker' }
+    stages {
+        stage('Build') {
+            steps {
+                sh 'docker build -q -t registry.example.com/web:$BUILD_NUMBER .'
+            }
+        }
+        stage('Publish') {
+            steps {
+                withCredentials([string(credentialsId: 'registry-token', variable: 'TOKEN')]) {
+                    sh 'echo "$TOKEN" | docker login registry.example.com -u ci --password-stdin'
+                    sh 'docker push -q registry.example.com/web:$BUILD_NUMBER'
+                }
+            }
+        }
+    }
+}
