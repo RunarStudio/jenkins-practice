@@ -40,6 +40,10 @@ npm run preview
 8. Debugging y afinado (`Replay`, `logRotator`, `cleanWs`)
 9. Mapa de migración CI/CD → Jenkins
 
+## Rompe y arregla
+
+Seis builds en rojo con su log real. Toca la línea culpable, elige el arreglo y mira cómo el build se pone en verde. Se guarda qué casos has resuelto.
+
 ## Colaborar
 
 Lee [CONTRIBUTING.md](./CONTRIBUTING.md) para añadir módulos, retos o tips de búsqueda.

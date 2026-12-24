@@ -1,0 +1,21 @@
+pipeline {
+    agent { label 'linux' }
+    stages {
+        stage('Build') {
+            steps {
+                sh 'mkdir -p dist && cp -r src dist/'
+            }
+        }
+        stage('Package') {
+            when { branch 'main' }
+            steps {
+                sh 'tar -czf app.tgz dist'
+            }
+        }
+        stage('Deploy') {
+            steps {
+                sh 'mkdir -p release && tar -xzf app.tgz -C release'
+            }
+        }
+    }
+}

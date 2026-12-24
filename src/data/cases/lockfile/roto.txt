@@ -1,0 +1,17 @@
+[Pipeline] Start of Pipeline
+Running on agent-1 in /home/jenkins/agent/workspace/web-test
+[Pipeline] { (Declarative: Checkout SCM)
+Checking out Revision 3511b4c (refs/remotes/origin/main)
+Commit message: "Usa is-odd en los tests"
+[Pipeline] { (Install)
++ npm ci
+npm error code EUSAGE
+npm error `npm ci` can only install packages when your package.json and package-lock.json or npm-shrinkwrap.json are in sync. Please update your lock file with `npm install` before continuing.
+npm error Missing: is-odd@3.0.1 from lock file
+npm error Missing: is-number@6.0.0 from lock file
+[…]
+[Pipeline] { (Test)
+Stage "Test" skipped due to earlier failure(s)
+[Pipeline] End of Pipeline
+ERROR: script returned exit code 1
+Finished: FAILURE

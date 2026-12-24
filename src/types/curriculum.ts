@@ -87,7 +87,33 @@ export type CurriculumModule = {
   migration?: MigrationRow[]
 }
 
-export type SearchKind = 'module' | 'directive' | 'tip' | 'recipe'
+export type BuildCaseFix = { id: string; label: string } & (
+  | { correct: true }
+  | { correct: false; hint: string }
+)
+
+export type BuildCase = {
+  id: string
+  number: number
+  job: string
+  title: string
+  prompt: string
+  /** Texto de las líneas del log que cuentan como culpables. */
+  culprits: string[]
+  /** Pistas para líneas concretas; `match` es un trozo de la línea. */
+  clues: { match: string; hint: string }[]
+  found: string
+  fixPrompt: string
+  fixes: BuildCaseFix[]
+  explanation: string
+  review: { label: string; href: string }
+  brokenLog: string
+  fixedLog: string
+  brokenJenkinsfile: string
+  fixedJenkinsfile: string
+}
+
+export type SearchKind = 'module' | 'directive' | 'tip' | 'recipe' | 'case'
 
 export type SearchHit = {
   id: string

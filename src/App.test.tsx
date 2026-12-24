@@ -62,4 +62,27 @@ describe('App UI', () => {
     const stored = localStorage.getItem(PROGRESS_STORAGE_KEY)
     expect(stored).toContain('m1-k1')
   })
+
+  it('plays a case: wrong line, right line, wrong fix, right fix, and saves it', async () => {
+    const user = userEvent.setup()
+    window.location.hash = '#/rompe-y-arregla/credencial'
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Finished: FAILURE' }))
+    expect(screen.getByRole('status')).toHaveTextContent(/Aún no.*no la causa/)
+    expect(screen.queryByText('2. Elige el arreglo')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Could not find credentials/ }))
+    expect(screen.getByRole('status')).toHaveTextContent(/Esa es/)
+
+    await user.click(screen.getByRole('button', { name: "variable: 'registry-token'" }))
+    expect(screen.getByText(/Prueba otro/)).toBeInTheDocument()
+    expect(screen.getByText('FAILURE')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: "credentialsId: 'registry-token'" }))
+    expect(await screen.findByText('SUCCESS', {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(screen.getByText('Build en verde.')).toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem(PROGRESS_STORAGE_KEY)!).cases).toEqual({
+      credencial: true,
+    })
+  })
 })

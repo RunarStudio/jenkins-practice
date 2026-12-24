@@ -1,0 +1,27 @@
+pipeline {
+    agent {
+        docker {
+            image 'node:24-slim'
+            label 'linux && docker'
+        }
+    }
+    environment {
+        HOME = "${WORKSPACE_TMP}"
+        API_URL = 'https://api.example.com'
+    }
+    stages {
+        stage('Build') {
+            steps {
+                sh '''#!/bin/bash
+set -eo pipefail
+npm run build | tee build.log
+'''
+            }
+        }
+        stage('Archive') {
+            steps {
+                archiveArtifacts 'dist/**'
+            }
+        }
+    }
+}

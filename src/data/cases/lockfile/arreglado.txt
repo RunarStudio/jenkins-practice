@@ -1,0 +1,28 @@
+[Pipeline] Start of Pipeline
+Running on agent-1 in /home/jenkins/agent/workspace/web-test
+[Pipeline] { (Declarative: Checkout SCM)
+Checking out Revision 7b49f1f (refs/remotes/origin/main)
+Commit message: "Corrige el build"
+[Pipeline] { (Install)
++ npm ci
+
+added 2 packages, and audited 3 packages in 566ms
+
+found 0 vulnerabilities
+[Pipeline] { (Test)
++ npm test
+
+> web@1.4.0 test
+> node --test
+
+✔ 3 es impar (0.585064ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 56.275453
+[Pipeline] End of Pipeline
+Finished: SUCCESS

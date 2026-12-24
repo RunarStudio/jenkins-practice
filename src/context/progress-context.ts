@@ -9,6 +9,7 @@ export type ProgressContextValue = {
   markSummarySeen: (id: ModuleId) => void
   markPlaygroundTried: (id: ModuleId) => void
   markChallenge: (id: ModuleId, challengeId: string) => void
+  markCase: (caseId: string) => void
   toggleChecklist: (id: ModuleId, itemId: string) => void
   reset: () => void
 }

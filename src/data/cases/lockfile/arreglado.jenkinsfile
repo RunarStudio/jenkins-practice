@@ -1,0 +1,23 @@
+pipeline {
+    agent {
+        docker {
+            image 'node:24-alpine'
+            label 'linux && docker'
+        }
+    }
+    environment {
+        HOME = "${WORKSPACE_TMP}"
+    }
+    stages {
+        stage('Install') {
+            steps {
+                sh 'npm ci'
+            }
+        }
+        stage('Test') {
+            steps {
+                sh 'npm test'
+            }
+        }
+    }
+}

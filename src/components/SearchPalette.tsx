@@ -12,6 +12,7 @@ const KIND_LABEL: Record<string, string> = {
   directive: 'Directiva',
   tip: 'Tip',
   recipe: 'Receta',
+  case: 'Caso',
 }
 
 export function SearchPalette({ onClose }: SearchPaletteProps) {

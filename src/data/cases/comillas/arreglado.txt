@@ -1,0 +1,12 @@
+[Pipeline] Start of Pipeline
+Running on agent-1 in /home/jenkins/agent/workspace/web-paquete
+[Pipeline] { (Declarative: Checkout SCM)
+Checking out Revision c547f69 (refs/remotes/origin/main)
+Commit message: "Corrige el build"
+[Pipeline] { (Version)
++ grep version package.json
+  "version": "1.4.0"
+[Pipeline] { (Package)
++ tar -czf web.tgz src
+[Pipeline] End of Pipeline
+Finished: SUCCESS

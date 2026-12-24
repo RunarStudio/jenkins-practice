@@ -4,9 +4,10 @@ type CodeBlockProps = {
   code: string
   onLineClick?: (lineNumber: number) => void
   activeLine?: number | null
+  markedLines?: number[]
 }
 
-export function CodeBlock({ code, onLineClick, activeLine }: CodeBlockProps) {
+export function CodeBlock({ code, onLineClick, activeLine, markedLines }: CodeBlockProps) {
   const lines = code.split('\n')
   return (
     <pre className="max-w-full overflow-x-auto rounded-xl border border-line bg-[#0a0e13] p-0 font-mono text-[13px] leading-6">
@@ -40,7 +41,12 @@ export function CodeBlock({ code, onLineClick, activeLine }: CodeBlockProps) {
               {content}
             </button>
           ) : (
-            <span key={lineNumber} className="flex items-start gap-3 px-3">
+            <span
+              key={lineNumber}
+              className={`flex w-max min-w-full items-start gap-3 px-3 ${
+                markedLines?.includes(lineNumber) ? 'bg-ok/15' : ''
+              }`}
+            >
               {content}
             </span>
           )
