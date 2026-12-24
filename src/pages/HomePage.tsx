@@ -17,7 +17,7 @@ export function HomePage() {
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted md:text-base">
           Referencia rápida e interactiva para migrar CI/CD a Jenkins. Salta a
-          cualquier módulo, toca el `Jenkinsfile` y cierra mini-retos sin muros
+          cualquier módulo, toca el <code className="font-mono">Jenkinsfile</code> y cierra mini-retos sin muros
           de texto. Basado en los tutoriales oficiales, recortado para uso diario.
         </p>
         <div className="mt-5 max-w-md">

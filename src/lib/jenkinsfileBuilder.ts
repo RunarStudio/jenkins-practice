@@ -14,7 +14,7 @@ export const PLAYGROUND_TOGGLES: {
   {
     id: 'dockerAgent',
     label: 'Docker agent',
-    hint: 'Ejecuta el build en un contenedor efímero, no en el controller.',
+    hint: 'Ejecuta el build en un contenedor efímero, no en el controller. El stack Docker no lo usa: construye con el Docker del agent.',
   },
   {
     id: 'timeout',
@@ -39,7 +39,7 @@ export const PLAYGROUND_TOGGLES: {
   {
     id: 'when',
     label: 'when',
-    hint: 'Publica solo en main; evita deploys desde PRs.',
+    hint: 'Publica solo en main. branch necesita un job Multibranch: en uno clásico el stage se salta siempre.',
   },
   {
     id: 'cleanWs',
@@ -58,56 +58,123 @@ export const DEFAULT_TOGGLES: PlaygroundToggles = {
   cleanWs: true,
 }
 
+type ShStep = string | string[]
+
 type StackRecipe = {
-  image: string
+  image?: string
+  needsHome?: boolean
   install: string
   test: string
+  testNote?: string
+  report?: string
   lint: string
+  lintNote?: string
   build: string
-  publish: string
+  archive?: string
+  publish: ShStep[]
+  publishNote?: string
+  secret: {
+    binding: string
+    note: string
+    publish: ShStep[]
+    cleanup?: string
+  }
 }
 
 const STACKS: Record<StackId, StackRecipe> = {
   generic: {
     image: 'alpine:3.20',
-    install: "echo 'install deps'",
-    test: "echo 'unit tests'",
-    lint: "echo 'lint'",
-    build: "echo 'package'",
-    publish: "echo 'publish'",
+    install: 'echo "install deps"',
+    test: 'echo "unit tests"',
+    lint: 'echo "lint"',
+    build: 'echo "package"',
+    publish: ['echo "publish"'],
+    secret: {
+      binding: "string(credentialsId: 'registry-token', variable: 'TOKEN')",
+      note: 'withCredentials enmascara TOKEN en logs. Cambia el echo por tu comando de publicación y pásale "$TOKEN".',
+      publish: ['test -n "$TOKEN" && echo "publish"'],
+    },
   },
   node: {
-    image: 'node:20-alpine',
+    image: 'node:24-alpine',
+    needsHome: true,
     install: 'npm ci',
     test: 'npm test -- --watchAll=false',
+    testNote:
+      'npm test no escribe un informe por sí solo: añade un reporter JUnit (jest-junit) y publícalo con post { always { junit } }.',
     lint: 'npm run lint',
     build: 'npm run build',
-    publish: 'npm publish --access restricted',
+    publish: ["npm publish --registry https://registry.example.com/"],
+    secret: {
+      binding: "string(credentialsId: 'registry-token', variable: 'TOKEN')",
+      note: 'El .npmrc guarda el texto ${TOKEN}, no el secreto: npm lo sustituye al publicar.',
+      publish: [
+        [
+          "echo '//registry.example.com/:_authToken=${TOKEN}' >> .npmrc",
+          "npm publish --registry 'https://registry.example.com/'",
+        ],
+      ],
+    },
   },
   python: {
-    image: 'python:3.12-alpine',
-    install: 'pip install -r requirements.txt',
-    test: 'pytest --junit-xml test-reports/results.xml',
-    lint: 'ruff check .',
-    build: 'pyinstaller --onefile sources/add2vals.py',
-    publish: 'twine upload dist/*',
+    image: 'python:3.12',
+    needsHome: true,
+    install:
+      'python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt pytest ruff pyinstaller build twine',
+    test: '.venv/bin/python -m pytest --junit-xml test-reports/results.xml',
+    report: 'test-reports/results.xml',
+    lint: '.venv/bin/python -m ruff check .',
+    build: '.venv/bin/python -m PyInstaller --onefile sources/add2vals.py',
+    archive: 'dist/add2vals',
+    publish: [
+      '.venv/bin/python -m build --wheel',
+      '.venv/bin/python -m twine upload --non-interactive --repository-url https://registry.example.com/ dist/*.whl',
+    ],
+    publishNote:
+      'twine solo acepta paquetes Python: se sube el wheel (necesita pyproject.toml), no el ejecutable.',
+    secret: {
+      binding: "string(credentialsId: 'registry-token', variable: 'TWINE_PASSWORD')",
+      note: 'twine lee TWINE_PASSWORD del entorno: el token no aparece en el comando.',
+      publish: [
+        '.venv/bin/python -m build --wheel',
+        '.venv/bin/python -m twine upload --non-interactive -u __token__ --repository-url https://registry.example.com/ dist/*.whl',
+      ],
+    },
   },
   maven: {
     image: 'maven:3.9.9-eclipse-temurin-21',
+    needsHome: true,
     install: 'mvn -B -DskipTests dependency:go-offline',
     test: 'mvn -B test',
-    lint: 'mvn -B -DskipTests verify',
+    report: 'target/surefire-reports/*.xml',
+    lint: 'mvn -B checkstyle:check',
+    lintNote:
+      'Checkstyle lee el código sin compilarlo. Pon tus reglas en el pom: sin configurar aplica las de Sun, que casi ningún proyecto cumple.',
     build: 'mvn -B -DskipTests clean package',
-    publish: 'mvn -B -DskipTests deploy',
+    publish: ['mvn -B -DskipTests deploy'],
+    secret: {
+      binding: "file(credentialsId: 'maven-settings', variable: 'MAVEN_SETTINGS')",
+      note: 'Secret file con tu settings.xml: su <server> lleva el login y su id coincide con el de distributionManagement.',
+      publish: ['mvn -B -s "$MAVEN_SETTINGS" -DskipTests deploy'],
+    },
   },
   docker: {
-    image: 'docker:27-cli',
     install: 'docker version',
     test: 'docker image inspect app:ci',
     lint: 'docker build --target lint -t app:lint .',
     build: 'docker build -t app:ci .',
-    publish:
+    publish: [
       'docker tag app:ci registry.example.com/app:${BUILD_NUMBER} && docker push registry.example.com/app:${BUILD_NUMBER}',
+    ],
+    secret: {
+      binding: "string(credentialsId: 'registry-token', variable: 'TOKEN')",
+      note: 'El token entra por stdin: no aparece en el comando ni en la lista de procesos.',
+      publish: [
+        'echo "$TOKEN" | docker login registry.example.com -u ci --password-stdin',
+        'docker tag app:ci registry.example.com/app:${BUILD_NUMBER} && docker push registry.example.com/app:${BUILD_NUMBER}',
+      ],
+      cleanup: 'docker logout registry.example.com',
+    },
   },
 }
 
@@ -117,6 +184,39 @@ function push(
   note?: string,
 ): void {
   lines.push(note ? { text, note } : { text })
+}
+
+function pushSh(
+  lines: JenkinsfileLine[],
+  indent: string,
+  step: ShStep,
+  note?: string,
+): void {
+  if (typeof step === 'string') {
+    push(lines, `${indent}sh '${step}'`, note)
+    return
+  }
+  push(lines, `${indent}sh '''`, note)
+  for (const command of step) push(lines, `${indent}    ${command}`)
+  push(lines, `${indent}'''`)
+}
+
+function pushTest(
+  lines: JenkinsfileLine[],
+  indent: string,
+  recipe: StackRecipe,
+): void {
+  push(lines, `${indent}steps {`)
+  pushSh(lines, `${indent}    `, recipe.test, recipe.testNote)
+  push(lines, `${indent}}`)
+  if (!recipe.report) return
+  push(lines, `${indent}post {`)
+  push(
+    lines,
+    `${indent}    always { junit '${recipe.report}' }`,
+    'junit va en post { always }: el informe se publica aunque fallen los tests.',
+  )
+  push(lines, `${indent}}`)
 }
 
 export function buildJenkinsfile(options: {
@@ -129,7 +229,7 @@ export function buildJenkinsfile(options: {
 
   push(lines, 'pipeline {', 'Bloque raíz obligatorio de Declarative Pipeline.')
 
-  if (toggles.dockerAgent) {
+  if (recipe.image && toggles.dockerAgent) {
     push(lines, '    agent {', 'El agent define DÓNDE corre el Pipeline.')
     push(lines, '        docker {')
     push(
@@ -142,15 +242,14 @@ export function buildJenkinsfile(options: {
       "            label 'linux && docker'",
       'Solo agents con Docker; nunca el controller.',
     )
-    if (stack === 'docker') {
-      push(
-        lines,
-        "            args '-v /var/run/docker.sock:/var/run/docker.sock'",
-        'Monta el socket solo en agents dedicados a build de imágenes.',
-      )
-    }
     push(lines, '        }')
     push(lines, '    }')
+  } else if (!recipe.image) {
+    push(
+      lines,
+      "    agent { label 'linux && docker' }",
+      'docker build usa el Docker del agent: dentro de un contenedor harían falta el socket y permisos para usarlo.',
+    )
   } else {
     push(
       lines,
@@ -185,12 +284,26 @@ export function buildJenkinsfile(options: {
 
   push(lines, '    environment {')
   push(lines, "        CI = 'true'")
+  if (recipe.needsHome && toggles.dockerAgent) {
+    push(
+      lines,
+      '        HOME = "${WORKSPACE_TMP}"',
+      'El usuario del contenedor puede no tener un HOME con permisos: npm, pip y Maven guardan aquí su caché, fuera del código.',
+    )
+  }
   push(lines, '    }')
   push(lines, '    stages {')
   push(lines, "        stage('Build') {")
   push(lines, '            steps {')
-  push(lines, `                sh '${recipe.install}'`)
-  push(lines, `                sh '${recipe.build}'`)
+  pushSh(lines, '                ', recipe.install)
+  pushSh(lines, '                ', recipe.build)
+  if (recipe.archive) {
+    push(
+      lines,
+      `                archiveArtifacts '${recipe.archive}'`,
+      'archiveArtifacts guarda el ejecutable en el build para descargarlo.',
+    )
+  }
   push(lines, '            }')
   push(lines, '        }')
 
@@ -203,22 +316,18 @@ export function buildJenkinsfile(options: {
     push(lines, '            failFast true')
     push(lines, '            parallel {')
     push(lines, "                stage('Unit') {")
-    push(lines, '                    steps {')
-    push(lines, `                        sh '${recipe.test}'`)
-    push(lines, '                    }')
+    pushTest(lines, '                    ', recipe)
     push(lines, '                }')
     push(lines, "                stage('Lint') {")
     push(lines, '                    steps {')
-    push(lines, `                        sh '${recipe.lint}'`)
+    pushSh(lines, '                        ', recipe.lint, recipe.lintNote)
     push(lines, '                    }')
     push(lines, '                }')
     push(lines, '            }')
     push(lines, '        }')
   } else {
     push(lines, "        stage('Test') {")
-    push(lines, '            steps {')
-    push(lines, `                sh '${recipe.test}'`)
-    push(lines, '            }')
+    pushTest(lines, '            ', recipe)
     push(lines, '        }')
   }
 
@@ -228,22 +337,35 @@ export function buildJenkinsfile(options: {
       push(
         lines,
         "            when { branch 'main' }",
-        'when evita publicar desde PRs o ramas de feature.',
+        'when evita publicar desde PRs o ramas de feature. branch solo funciona en Multibranch: en un job clásico este stage se salta siempre.',
       )
     }
     push(lines, '            steps {')
     if (toggles.withCredentials) {
       push(
         lines,
-        "                withCredentials([string(credentialsId: 'registry-token', variable: 'TOKEN')]) {",
-        'withCredentials enmascara TOKEN en logs; no uses echo del secreto.',
+        `                withCredentials([${recipe.secret.binding}]) {`,
+        recipe.secret.note,
       )
-      push(lines, `                    sh '${recipe.publish}'`)
+      for (const step of recipe.secret.publish) {
+        pushSh(lines, '                    ', step)
+      }
       push(lines, '                }')
     } else {
-      push(lines, `                sh '${recipe.publish}'`)
+      for (const step of recipe.publish) {
+        pushSh(lines, '                ', step, recipe.publishNote)
+      }
     }
     push(lines, '            }')
+    if (toggles.withCredentials && recipe.secret.cleanup) {
+      push(lines, '            post {')
+      push(
+        lines,
+        `                always { sh '${recipe.secret.cleanup}' }`,
+        'Borra el login del agent aunque falle el push.',
+      )
+      push(lines, '            }')
+    }
     push(lines, '        }')
   }
 

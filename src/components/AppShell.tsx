@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { MODULES } from '../data/modules'
 import { useProgress } from '../context/useProgress'
 import { ProgressBar } from './ProgressBar'
@@ -9,6 +9,13 @@ export function AppShell() {
   const { overall, moduleRatio } = useProgress()
   const [searchOpen, setSearchOpen] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
+  const { pathname, search } = useLocation()
+  const navigationType = useNavigationType()
+
+  useEffect(() => {
+    if (navigationType === 'POP' || search.includes('focus=')) return
+    window.scrollTo(0, 0)
+  }, [navigationType, pathname, search])
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {

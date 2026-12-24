@@ -15,7 +15,7 @@ export const m5: CurriculumModule = {
     when:
       'Cualquier repo con flujo de PRs. Un job Pipeline clásico se queda corto en cuanto hay más de una rama viva.',
     typicalError:
-      'Webhook + pollSCM + “Build Now” a la vez: builds duplicados y checks de PR que se pisan.',
+      'Descubrir la rama y también su PR: cada push lanza dos builds del mismo cambio y dos checks en el PR.',
   },
   blocks: [
     {
@@ -50,7 +50,8 @@ stage('Release') {
       id: 'dupes',
       title: 'Evitar builds duplicados',
       bullets: [
-        'Un solo trigger: webhook del SCM. Quita `pollSCM` si el webhook es fiable.',
+        'La rama y su PR son dos jobs. En `Discover branches` elige “Exclude branches that are also filed as PRs”.',
+        'Con un webhook fiable, `pollSCM` sobra: no repite un commit ya construido, pero consulta el SCM para nada.',
         '`disableConcurrentBuilds()` en ramas de release; en PRs a veces quieres abortar el anterior.',
         'No mezcles un job freestyle “espejo” apuntando al mismo repo.',
       ],
@@ -68,9 +69,23 @@ stage('Release') {
       title: 'Decisión DevOps',
       prompt: 'Abres un PR y Jenkins no lanza nada. La rama tiene Jenkinsfile. ¿Qué miras primero?',
       choices: [
-        { id: 'a', label: 'Si el job es Multibranch + Branch Source con discovery de PRs, y si llegó el webhook', correct: true },
-        { id: 'b', label: 'Si el controller tiene más RAM', correct: false },
-        { id: 'c', label: 'Si `agent any` está comentado', correct: false },
+        {
+          id: 'a',
+          label: 'Que el Multibranch descubra PRs y que haya llegado el webhook',
+          correct: true,
+        },
+        {
+          id: 'b',
+          label: 'Que el controller tenga RAM libre para lanzar un build más',
+          correct: false,
+          hint: 'Sin recursos verías el build en cola o caído, no la ausencia de build.',
+        },
+        {
+          id: 'c',
+          label: 'Que el `Jenkinsfile` de la rama no esté usando `agent any` en la raíz',
+          correct: false,
+          hint: '`agent any` elige nodo; no influye en que se descubra el PR.',
+        },
       ],
       explanation:
         'Un Pipeline job clásico no descubre PRs. Hace falta Multibranch, el plugin Branch Source y un webhook (o scan) que indexe el change request.',
@@ -84,9 +99,23 @@ stage('Release') {
     steps { sh './deploy.sh' }
 }`,
       choices: [
-        { id: 'a', label: "`when { branch 'main' }`", correct: true },
-        { id: 'b', label: '`when { changeRequest() }`', correct: false },
-        { id: 'c', label: '`options { skipStagesAfterUnstable() }`', correct: false },
+        {
+          id: 'a',
+          label: "`when { branch 'main' }`",
+          correct: true,
+        },
+        {
+          id: 'b',
+          label: '`when { changeRequest() }`',
+          correct: false,
+          hint: 'Eso es justo lo contrario: solo desplegaría en PRs.',
+        },
+        {
+          id: 'c',
+          label: '`options { skipStagesAfterUnstable() }`',
+          correct: false,
+          hint: 'Mira si el build quedó unstable, no de qué rama viene.',
+        },
       ],
       explanation:
         '`branch \'main\'` limita el deploy a la rama de integración. `changeRequest()` haría exactamente lo contrario: solo PRs.',
@@ -94,20 +123,34 @@ stage('Release') {
     {
       id: 'm5-c3',
       kind: 'decision',
-      title: 'Triggers',
-      prompt: 'Ves 2 builds por cada push. Hay webhook y `pollSCM(\'H/2 * * * *\')`. ¿Qué haces?',
+      title: 'Builds dobles',
+      prompt: 'Tu rama tiene un PR abierto y cada push lanza 2 builds: `feature/login` y `PR-12`. ¿Qué haces?',
       choices: [
-        { id: 'a', label: 'Dejar ambos: redundancia = fiabilidad', correct: false },
-        { id: 'b', label: 'Quitar pollSCM y quedarte con el webhook', correct: true },
-        { id: 'c', label: 'Añadir un tercer trigger cron por si acaso', correct: false },
+        {
+          id: 'a',
+          label: 'Quitar el webhook y dejar solo el scan periódico del Multibranch',
+          correct: false,
+          hint: 'El scan también encuentra la rama y su PR: seguirías con dos builds, y más tarde.',
+        },
+        {
+          id: 'b',
+          label: 'En Discover branches, excluir las ramas que ya tienen PR',
+          correct: true,
+        },
+        {
+          id: 'c',
+          label: 'Añadir `disableConcurrentBuilds()` al `Jenkinsfile`',
+          correct: false,
+          hint: 'Actúa dentro de cada job, y la rama y su PR son dos jobs distintos.',
+        },
       ],
       explanation:
-        'Dos triggers = dos builds. El webhook es el camino rápido; el poll solo tiene sentido si no puedes recibir eventos del SCM.',
+        'Multibranch descubre la rama y el PR por separado, y cada uno tiene su job. En GitHub Branch Source la opción es “Exclude branches that are also filed as PRs”.',
     },
   ],
   checklist: [
     { id: 'm5-k1', label: 'Sé cuándo un repo necesita Multibranch' },
     { id: 'm5-k2', label: 'Uso `changeRequest()` y `branch` con intención' },
-    { id: 'm5-k3', label: 'Dejo un solo trigger para no duplicar builds' },
+    { id: 'm5-k3', label: 'Evito que una rama y su PR se construyan dos veces' },
   ],
 }

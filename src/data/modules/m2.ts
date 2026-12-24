@@ -47,7 +47,7 @@ export const m2: CurriculumModule = {
         '`options`: `timeout`, `buildDiscarder`, `disableConcurrentBuilds`, `skipStagesAfterUnstable`.',
         '`parameters`: inputs de “Build with Parameters” (`choice`, `booleanParam`, `string`).',
         '`triggers`: `cron`, `pollSCM`. En Multibranch casi siempre gana el webhook.',
-        '`when`: `branch`, `changeRequest()`, `expression`, `environment`.',
+        '`when`: `branch`, `changeRequest()`, `expression`, `environment`. Los dos primeros solo funcionan en Multibranch.',
       ],
     },
     {
@@ -80,9 +80,23 @@ export const m2: CurriculumModule = {
     }
 }`,
       choices: [
-        { id: 'a', label: 'Falta `agent` a nivel pipeline o en cada stage', correct: true },
-        { id: 'b', label: 'Falta `tools { nodejs \'20\' }` sí o sí', correct: false },
-        { id: 'c', label: 'Falta `triggers { githubPush() }`', correct: false },
+        {
+          id: 'a',
+          label: 'Falta `agent` a nivel pipeline o en cada stage',
+          correct: true,
+        },
+        {
+          id: 'b',
+          label: "Falta `tools { nodejs '24' }` para tener npm en el PATH",
+          correct: false,
+          hint: '`tools` es opcional: npm puede venir de la imagen o del agent.',
+        },
+        {
+          id: 'c',
+          label: 'Falta `triggers { githubPush() }` para que arranque solo',
+          correct: false,
+          hint: 'Sin `triggers` el job es válido: se lanza a mano o por webhook.',
+        },
       ],
       explanation:
         'Declarative exige `agent` (puede ser `none` si cada stage declara el suyo). `tools` y `triggers` son opcionales.',
@@ -91,14 +105,28 @@ export const m2: CurriculumModule = {
       id: 'm2-c2',
       kind: 'decision',
       title: 'Decisión DevOps',
-      prompt: 'Quieres publicar el paquete solo en `main`, no en PRs. ¿Qué directiva encaja?',
+      prompt: 'En un job Multibranch quieres publicar el paquete solo en `main`, no en PRs. ¿Qué directiva encaja?',
       choices: [
-        { id: 'a', label: "`when { branch 'main' }`", correct: true },
-        { id: 'b', label: '`if (env.BRANCH_NAME == \'main\')` fuera de `script {}`', correct: false },
-        { id: 'c', label: '`options { skipDefaultCheckout() }`', correct: false },
+        {
+          id: 'a',
+          label: "`when { branch 'main' }`",
+          correct: true,
+        },
+        {
+          id: 'b',
+          label: "`if (env.BRANCH_NAME == 'main')` fuera de `script {}`",
+          correct: false,
+          hint: 'Un `if` suelto dentro de `steps` no valida en Declarative.',
+        },
+        {
+          id: 'c',
+          label: '`options { skipDefaultCheckout() }`',
+          correct: false,
+          hint: 'Evita el checkout automático; no salta stages.',
+        },
       ],
       explanation:
-        '`when` es la forma Declarative de saltar un stage. Un `if` suelto no es sintaxis Declarative válida.',
+        '`when` es la forma Declarative de saltar un stage. `branch` necesita un job Multibranch: en uno clásico el stage se salta siempre y el build queda en verde.',
     },
     {
       id: 'm2-c3',
@@ -106,9 +134,23 @@ export const m2: CurriculumModule = {
       title: 'post vs steps',
       prompt: 'Los tests pueden fallar y aun así quieres publicar el reporte JUnit. ¿Dónde va `junit`?',
       choices: [
-        { id: 'a', label: 'Dentro de `steps` del stage Test, al final', correct: false },
-        { id: 'b', label: '`post { always { junit \'…\' } }` del stage o del pipeline', correct: true },
-        { id: 'c', label: 'Solo en `post { success { … } }`', correct: false },
+        {
+          id: 'a',
+          label: 'Dentro de `steps` del stage Test, justo después del `sh`',
+          correct: false,
+          hint: 'Si el `sh` falla, los steps que siguen no corren y te quedas sin informe.',
+        },
+        {
+          id: 'b',
+          label: "`post { always { junit '…' } }` del stage o del pipeline",
+          correct: true,
+        },
+        {
+          id: 'c',
+          label: 'Solo en `post { success { … } }`, cuando todo ha ido bien',
+          correct: false,
+          hint: 'Es al revés: el informe hace falta sobre todo cuando algo falla.',
+        },
       ],
       explanation:
         'Si `sh` falla, los steps siguientes del stage no corren. `post { always }` sí se ejecuta. Es el patrón de los tutoriales Maven y Python.',

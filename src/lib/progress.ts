@@ -39,7 +39,16 @@ export function loadProgress(
     if (!parsed || typeof parsed !== 'object' || !parsed.modules) {
       return emptyProgress()
     }
-    return parsed
+    const modules: ProgressState['modules'] = {}
+    for (const [id, saved] of Object.entries(parsed.modules)) {
+      modules[id as ModuleId] = {
+        summarySeen: saved?.summarySeen === true,
+        playgroundTried: saved?.playgroundTried === true,
+        challenges: { ...saved?.challenges },
+        checklist: { ...saved?.checklist },
+      }
+    }
+    return { modules }
   } catch {
     return emptyProgress()
   }

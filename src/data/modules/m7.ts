@@ -23,7 +23,7 @@ export const m7: CurriculumModule = {
       title: 'Node.js / npm',
       bullets: [
         'Tutorial oficial: install → test → deliver.',
-        'DevOps: `npm ci` (lockfile), Docker agent `node:20-alpine`, cache de `.npm`.',
+        'DevOps: `npm ci` (lockfile), Docker agent `node:24-alpine`, cache de `.npm`.',
         'Evita `npm install` en CI: muta el lockfile y no es reproducible.',
       ],
       code: `stage('Build') { steps { sh 'npm ci' } }
@@ -75,9 +75,23 @@ stage('Test')  { steps { sh 'npm test -- --watchAll=false' } }`,
       title: 'Decisión DevOps',
       prompt: 'En CI Node, ¿qué comando instala deps de forma reproducible?',
       choices: [
-        { id: 'a', label: '`npm install`', correct: false },
-        { id: 'b', label: '`npm ci`', correct: true },
-        { id: 'c', label: '`npm update`', correct: false },
+        {
+          id: 'a',
+          label: '`npm install`',
+          correct: false,
+          hint: 'Puede cambiar el lockfile: dos builds del mismo commit pueden instalar cosas distintas.',
+        },
+        {
+          id: 'b',
+          label: '`npm ci`',
+          correct: true,
+        },
+        {
+          id: 'c',
+          label: '`npm update`',
+          correct: false,
+          hint: 'Sube versiones a propósito: lo contrario de reproducible.',
+        },
       ],
       explanation:
         '`npm ci` exige lockfile y borra `node_modules` antes. `npm install` puede reescribir el lock y hacer el build irrepetible.',
@@ -96,8 +110,18 @@ stage('Test')  { steps { sh 'npm test -- --watchAll=false' } }`,
           label: "`post { always { junit 'target/surefire-reports/*.xml' } }`",
           correct: true,
         },
-        { id: 'b', label: '`options { timestamps() }`', correct: false },
-        { id: 'c', label: 'Quitar `-B` para ver colores', correct: false },
+        {
+          id: 'b',
+          label: '`options { timestamps() }`',
+          correct: false,
+          hint: 'Añade la hora a cada línea del log; no publica resultados.',
+        },
+        {
+          id: 'c',
+          label: 'Quitar `-B` para ver colores',
+          correct: false,
+          hint: '`-B` limpia el log; el informe se publica con otro step.',
+        },
       ],
       explanation:
         'El tutorial Maven pone `junit` en `post { always }` precisamente para archivar resultados cuando el stage falla.',
@@ -108,9 +132,23 @@ stage('Test')  { steps { sh 'npm test -- --watchAll=false' } }`,
       title: 'Docker tags',
       prompt: 'Publicas la imagen solo como `app:latest`. ¿Cuál es el problema operativo?',
       choices: [
-        { id: 'a', label: 'Ninguno: latest siempre es el último build bueno', correct: false },
-        { id: 'b', label: 'No puedes saber qué build está en prod ni hacer rollback preciso', correct: true },
-        { id: 'c', label: 'Docker no permite el tag latest en registries privados', correct: false },
+        {
+          id: 'a',
+          label: 'Ninguno: `latest` siempre es el último build que pasó los tests',
+          correct: false,
+          hint: '`latest` es solo un nombre: apunta a lo último que alguien subió.',
+        },
+        {
+          id: 'b',
+          label: 'No sabes qué build está en prod ni puedes volver atrás',
+          correct: true,
+        },
+        {
+          id: 'c',
+          label: 'Un registry privado rechaza el tag `latest` y el push falla',
+          correct: false,
+          hint: 'Sí lo admite: funciona, y por eso engaña.',
+        },
       ],
       explanation:
         'Tag inmutable (`git SHA` o `BUILD_NUMBER`) hace trazable el deploy. `latest` se pisa y borra la historia.',

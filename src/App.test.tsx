@@ -38,6 +38,19 @@ describe('App UI', () => {
     expect(await screen.findByRole('button', { name: /cleanWs/ })).toBeInTheDocument()
   })
 
+  it('gives a hint on a wrong pick, keeps the answer hidden and lets you retry', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getAllByText('Controller & Agents')[0])
+    await user.click(await screen.findByRole('button', { name: /Subir los executors/ }))
+    expect(screen.getByRole('status')).toHaveTextContent(/Aún no.*Prueba otra/)
+    const right = screen.getByRole('button', { name: /Poner el controller a 0/ })
+    expect(right).not.toHaveClass('border-ok')
+    await user.click(right)
+    expect(screen.getByRole('status')).toHaveTextContent(/Correcto/)
+    expect(right).toHaveClass('border-ok')
+  })
+
   it('persists checklist progress in localStorage', async () => {
     const user = userEvent.setup()
     render(<App />)

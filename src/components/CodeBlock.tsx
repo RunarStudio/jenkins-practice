@@ -14,15 +14,8 @@ export function CodeBlock({ code, onLineClick, activeLine }: CodeBlockProps) {
         {lines.map((line, index) => {
           const lineNumber = index + 1
           const active = activeLine === lineNumber
-          return (
-            <button
-              key={lineNumber}
-              type="button"
-              onClick={() => onLineClick?.(lineNumber)}
-              className={`flex w-full items-start gap-3 px-3 text-left ${
-                active ? 'bg-gold/10' : 'hover:bg-white/5'
-              } ${onLineClick ? 'cursor-pointer' : 'cursor-default'}`}
-            >
+          const content = (
+            <>
               <span className="w-6 shrink-0 select-none text-right text-muted/70">
                 {lineNumber}
               </span>
@@ -33,7 +26,23 @@ export function CodeBlock({ code, onLineClick, activeLine }: CodeBlockProps) {
                   </span>
                 ))}
               </span>
+            </>
+          )
+          return onLineClick ? (
+            <button
+              key={lineNumber}
+              type="button"
+              onClick={() => onLineClick(lineNumber)}
+              className={`flex w-full cursor-pointer items-start gap-3 px-3 text-left ${
+                active ? 'bg-gold/10' : 'hover:bg-white/5'
+              }`}
+            >
+              {content}
             </button>
+          ) : (
+            <span key={lineNumber} className="flex items-start gap-3 px-3">
+              {content}
+            </span>
           )
         })}
       </code>

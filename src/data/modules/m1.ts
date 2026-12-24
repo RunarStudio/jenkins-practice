@@ -32,15 +32,15 @@ export const m1: CurriculumModule = {
       id: 'docker-agents',
       title: 'Docker agents efímeros',
       bullets: [
-        '`agent { docker { image \'node:20-alpine\' } }` levanta un contenedor por build.',
+        '`agent { docker { image \'node:24-alpine\' } }` levanta un contenedor por build.',
         'El `Jenkinsfile` declara la toolchain: Node, Maven, Python… sin pet agents.',
         'Usa `label \'linux && docker\'` para no caer en un agent Windows sin Docker.',
-        'Imágenes pinned (`node:20.18-alpine`), nunca `latest` en CI.',
+        'Imágenes pinned (`node:24.24-alpine`), nunca `latest` en CI.',
       ],
       code: `pipeline {
     agent {
         docker {
-            image 'node:20-alpine'
+            image 'node:24-alpine'
             label 'linux && docker'
         }
     }
@@ -77,18 +77,20 @@ export const m1: CurriculumModule = {
       choices: [
         {
           id: 'a',
-          label: 'Subir executors del controller a 8',
+          label: 'Subir los executors del controller a 8 para vaciar la cola',
           correct: false,
+          hint: 'Más executors en el controller son más builds compitiendo con la UI y la cola.',
         },
         {
           id: 'b',
-          label: 'Poner executors del controller a 0 y lanzar agents con label `linux`',
+          label: 'Poner el controller a 0 executors y usar agents con label',
           correct: true,
         },
         {
           id: 'c',
-          label: 'Pedir a cada dev que lance el build en local',
+          label: 'Pedir a cada dev que lance el build en local antes de subirlo',
           correct: false,
+          hint: 'En local no hay historial ni un entorno igual para todos.',
         },
       ],
       explanation:
@@ -110,18 +112,20 @@ export const m1: CurriculumModule = {
       choices: [
         {
           id: 'a',
-          label: "agent { docker { image 'maven:3.9.9-eclipse-temurin-21'; label 'linux && docker' } }",
+          label: "`agent { docker { image 'maven:3.9.9-eclipse-temurin-21'; label 'linux && docker' } }`",
           correct: true,
         },
         {
           id: 'b',
-          label: 'Quitar el bloque agent para que Jenkins elija solo',
+          label: 'Quitar el bloque `agent` para que Jenkins elija solo',
           correct: false,
+          hint: 'Declarative exige `agent`: sin él, el Pipeline no arranca.',
         },
         {
           id: 'c',
-          label: "agent { label 'controller' }",
+          label: "`agent { label 'controller' }`",
           correct: false,
+          hint: 'Esa label apunta justo a la máquina que quieres dejar libre.',
         },
       ],
       explanation:
@@ -133,9 +137,23 @@ export const m1: CurriculumModule = {
       title: 'Labels',
       prompt: 'Tienes agents `linux` y agents `linux && docker`. Un job necesita `docker build`. ¿Qué label usas?',
       choices: [
-        { id: 'a', label: "`agent any`", correct: false },
-        { id: 'b', label: "`agent { label 'linux && docker' }`", correct: true },
-        { id: 'c', label: "`agent { label 'linux || docker' }`", correct: false },
+        {
+          id: 'a',
+          label: '`agent any`',
+          correct: false,
+          hint: 'Puede tocarte cualquier nodo, también uno sin Docker.',
+        },
+        {
+          id: 'b',
+          label: "`agent { label 'linux && docker' }`",
+          correct: true,
+        },
+        {
+          id: 'c',
+          label: "`agent { label 'linux || docker' }`",
+          correct: false,
+          hint: '`||` acepta cualquiera de las dos: también un Linux sin Docker.',
+        },
       ],
       explanation:
         '`&&` exige ambas labels. `||` podría mandarte a un Linux sin Docker y el `docker build` fallaría a mitad de cola.',

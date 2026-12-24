@@ -33,7 +33,9 @@ Los `id` de retos y checklist deben ser únicos (`m10-c1`, `m10-k1`).
 
 - `kind: 'fix'`: incluye `brokenJenkinsfile`.
 - `kind: 'decision'`: solo prompt + choices.
-- `explanation` dice **por qué**, en 1–3 frases.
+- Cada choice incorrecta lleva `hint`: una pista de por qué no encaja, sin decir cuál es la buena.
+- Que la correcta no sea siempre la más larga; el orden se baraja solo.
+- `explanation` dice **por qué**, en 1–3 frases. Sale al acertar.
 
 ## Playground
 

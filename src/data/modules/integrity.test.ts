@@ -36,6 +36,15 @@ describe('module data integrity', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
+  it('does not give the answer away by length', () => {
+    const challenges = MODULES.flatMap((module) => module.challenges)
+    const longest = challenges.filter(({ choices }) => {
+      const right = choices.find((choice) => choice.correct)!.label.length
+      return choices.every((choice) => choice.correct || choice.label.length < right)
+    })
+    expect(longest.length).toBeLessThanOrEqual(challenges.length / 2)
+  })
+
   it('includes the migration map only on module 9', () => {
     const m9 = MODULES.find((module) => module.id === 'm9')
     expect(m9?.migration?.length).toBeGreaterThanOrEqual(8)

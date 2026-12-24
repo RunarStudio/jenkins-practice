@@ -43,11 +43,10 @@ export type PlaygroundConfig = {
   allowStackSwitch?: boolean
 }
 
-export type ChallengeChoice = {
-  id: string
-  label: string
-  correct: boolean
-}
+export type ChallengeChoice = { id: string; label: string } & (
+  | { correct: true }
+  | { correct: false; hint: string }
+)
 
 export type Challenge = {
   id: string

@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { shuffle } from '../lib/shuffle'
 import type { Challenge } from '../types/curriculum'
 import { CodeBlock } from './CodeBlock'
+import { InlineCode } from './InlineCode'
 
 type MiniChallengeProps = {
   challenge: Challenge
@@ -14,9 +16,8 @@ export function MiniChallenge({
   onSolved,
 }: MiniChallengeProps) {
   const [picked, setPicked] = useState<string | null>(null)
-  const choice = challenge.choices.find((item) => item.id === picked)
-  const answered = picked !== null
-  const correct = Boolean(choice?.correct)
+  const [choices] = useState(() => shuffle(challenge.choices))
+  const choice = choices.find((item) => item.id === picked)
 
   return (
     <article className="rounded-xl border border-line bg-panel p-4">
@@ -27,19 +28,21 @@ export function MiniChallenge({
           {solved ? ' · hecho' : ''}
         </span>
       </div>
-      <p className="mb-3 text-sm leading-6">{challenge.prompt}</p>
+      <p className="mb-3 text-sm leading-6">
+        <InlineCode text={challenge.prompt} />
+      </p>
       {challenge.brokenJenkinsfile ? (
         <div className="mb-3">
           <CodeBlock code={challenge.brokenJenkinsfile} />
         </div>
       ) : null}
       <div className="space-y-2">
-        {challenge.choices.map((item) => {
-          const selected = picked === item.id
+        {choices.map((item) => {
           let styles = 'border-line hover:border-gold/50'
-          if (answered && item.correct) styles = 'border-ok bg-ok/10'
-          else if (answered && selected && !item.correct) {
-            styles = 'border-accent bg-accent/10'
+          if (picked === item.id) {
+            styles = item.correct
+              ? 'border-ok bg-ok/10'
+              : 'border-accent bg-accent/10'
           }
           return (
             <button
@@ -51,15 +54,19 @@ export function MiniChallenge({
               }}
               className={`block w-full break-words rounded-lg border px-3 py-2 text-left text-sm ${styles}`}
             >
-              {item.label}
+              <InlineCode text={item.label} />
             </button>
           )
         })}
       </div>
-      {answered ? (
-        <p className={`mt-3 text-sm leading-6 ${correct ? 'text-ok' : 'text-accent'}`}>
-          {correct ? 'Correcto. ' : 'Aún no. '}
-          {challenge.explanation}
+      {choice ? (
+        <p
+          role="status"
+          className={`mt-3 text-sm leading-6 ${choice.correct ? 'text-ok' : 'text-accent'}`}
+        >
+          {choice.correct ? 'Correcto. ' : 'Aún no. '}
+          <InlineCode text={choice.correct ? challenge.explanation : choice.hint} />
+          {choice.correct ? '' : ' Prueba otra.'}
         </p>
       ) : null}
     </article>

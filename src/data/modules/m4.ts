@@ -34,7 +34,7 @@ export const m4: CurriculumModule = {
       bullets: [
         '`withCredentials([...]) { sh \'…\' }` limita el secreto al bloque y lo enmascara.',
         '`credentials(\'id\')` en `environment` funciona, pero el binding vive todo el build.',
-        'Nunca interpolar secretos en Groovy con comillas dobles sin necesidad.',
+        'Nunca interpoles secretos en Groovy: con comillas dobles el valor entra en el comando y se ve en la lista de procesos.',
         'IDs estables: `registry-token`, no `token-dani-temp`.',
       ],
       code: `withCredentials([
@@ -45,14 +45,19 @@ export const m4: CurriculumModule = {
     )
 ]) {
     sh 'echo "$REG_PASS" | docker login -u "$REG_USER" --password-stdin registry.example.com'
-}`,
+}
+
+// MAL: Groovy pega el secreto en el comando
+sh "curl -H 'Authorization: Bearer \${TOKEN}' https://api.example.com"
+// BIEN: la shell lee la variable
+sh 'curl -H "Authorization: Bearer $TOKEN" https://api.example.com'`,
     },
     {
       id: 'scope',
       title: 'Scope y masking',
       bullets: [
         'Credenciales de folder: el job solo ve las de su carpeta + globales permitidas.',
-        'Masking oculta el valor exacto; no oculta un secreto transformado (base64, substring).',
+        'Masking oculta el valor y algunas variantes (también su Base64); no oculta un secreto cortado, invertido o en hex.',
         'Rota IDs comprometidos; no “arregles” el log a mano.',
       ],
       note: 'Contenido genérico: usa IDs de ejemplo. Nunca pegues secretos reales en este repo ni en un Jenkinsfile.',
@@ -81,18 +86,20 @@ export const m4: CurriculumModule = {
       choices: [
         {
           id: 'a',
-          label: "withCredentials([string(credentialsId: 'registry-token', variable: 'TOKEN')]) { sh 'echo \"$TOKEN\" | docker login … --password-stdin' }",
+          label: '`withCredentials([string(credentialsId: \'registry-token\', variable: \'TOKEN\')]) { sh \'echo "$TOKEN" | docker login … --password-stdin\' }`',
           correct: true,
         },
         {
           id: 'b',
-          label: "environment { TOKEN = 'SuperSecret123' }",
+          label: "`environment { TOKEN = 'SuperSecret123' }`",
           correct: false,
+          hint: 'Sigue escrito en el `Jenkinsfile` y en Git: solo cambia de línea.',
         },
         {
           id: 'c',
           label: 'Pasar el token como parámetro del job y loguearlo para debug',
           correct: false,
+          hint: 'El parámetro queda guardado en el build y el log lo lee cualquiera con acceso.',
         },
       ],
       explanation:
@@ -104,9 +111,23 @@ export const m4: CurriculumModule = {
       title: 'Decisión DevOps',
       prompt: 'Un kubeconfig debe existir como fichero en el agent. ¿Qué tipo de credencial usas?',
       choices: [
-        { id: 'a', label: 'Secret text con el YAML en una línea', correct: false },
-        { id: 'b', label: 'Secret file + `withCredentials` binding a una variable de path', correct: true },
-        { id: 'c', label: 'Copiar el kubeconfig al repo y hacer `.gitignore`', correct: false },
+        {
+          id: 'a',
+          label: 'Secret text con el YAML en una línea y un `echo` a fichero',
+          correct: false,
+          hint: 'Tendrías que escribir tú el fichero y acordarte de borrarlo.',
+        },
+        {
+          id: 'b',
+          label: 'Secret file: `withCredentials` te da la ruta en una variable',
+          correct: true,
+        },
+        {
+          id: 'c',
+          label: 'Copiar el kubeconfig al repo y añadirlo después a `.gitignore`',
+          correct: false,
+          hint: 'Si Git lo ignora, no llega al agent; si no lo ignora, el secreto acaba en Git.',
+        },
       ],
       explanation:
         'Secret file monta el fichero solo durante el binding. El path vive en la variable; el contenido no se escribe en Git.',
@@ -115,14 +136,28 @@ export const m4: CurriculumModule = {
       id: 'm4-c3',
       kind: 'decision',
       title: 'Masking',
-      prompt: 'Haces `echo` del token en Base64 “para debug”. ¿Qué ocurre?',
+      prompt: 'Haces `echo "$TOKEN" | rev` “para debug”. ¿Qué sale en el log?',
       choices: [
-        { id: 'a', label: 'Jenkins enmascara cualquier transformación del secreto', correct: false },
-        { id: 'b', label: 'El valor Base64 puede aparecer en claro: el masking es del literal original', correct: true },
-        { id: 'c', label: 'Replay borra automáticamente los secretos', correct: false },
+        {
+          id: 'a',
+          label: 'Asteriscos: Jenkins enmascara cualquier transformación',
+          correct: false,
+          hint: 'El masking busca textos concretos; no sabe qué hiciste con el secreto.',
+        },
+        {
+          id: 'b',
+          label: 'El token al revés: esa forma no se enmascara',
+          correct: true,
+        },
+        {
+          id: 'c',
+          label: 'Nada: Jenkins corta el build al detectar el secreto',
+          correct: false,
+          hint: 'Jenkins no para el build: solo sustituye lo que reconoce.',
+        },
       ],
       explanation:
-        'El masker busca el string original. Si lo transformas, el derivado puede filtrarse. No imprimas secretos, ni siquiera “ofuscados”.',
+        'El masking busca el secreto y unas pocas variantes, como su Base64. Invertido, cortado con `cut` o en hex sale en claro. No imprimas secretos, ni siquiera “ofuscados”.',
     },
   ],
   checklist: [
